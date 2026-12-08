@@ -228,7 +228,7 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.homework-remaining.is-urgent { color: var(--warn); background: var(--warn-soft); }
+.homework-remaining.is-urgent { color: var(--warn-ink); background: var(--warn-soft); }
 .notification-body { margin: 8px 0; white-space: pre-wrap; }
 .notification-item .notifications-actions { margin-top: 8px; }
 .notification-item a { color: var(--accent); }

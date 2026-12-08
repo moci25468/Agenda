@@ -1,6 +1,8 @@
 /* 登录展示卡「知序」文字标记 + 品牌墨标 */
+/* 品牌墨标底色与 favicon / App 图标统一到蓝灰（#2A4358→#18242F），
+   原来这里是纯黑，与图标、强调色构成三套品牌色。 */
 .brand-mark .bm-base {
-  fill: #000000;
+  fill: #2A4358;
 }
 html[data-theme="dark"] .brand-mark .bm-base {
   fill: #2e312e;
@@ -57,8 +59,19 @@ html[data-theme="dark"] .brand-mark .bm-base {
   border-radius: 2px;
   background: var(--accent);
 }
+/* 移动端：签名元素不能消失。
+   原来 ≤720px 直接 display:none 把整张卡片拿掉——而「76px 衬线「知序」+ 一道 30px 松绿短线」
+   正是这个产品会被记住的那一个元素，学生却主要在手机上用它。
+   改成矮版本：字标 46px、去掉上下小标只留一道绿线，卡在标题与登录卡之间。 */
 @media (max-width: 720px) {
   .line-field {
-    display: none;
+    display: block;
+    width: 100%;
+    height: 128px;
+    margin-top: 22px;
   }
+  .line-field .lf-tag,
+  .line-field .lf-note { display: none; }
+  .line-field .lf-wordmark { gap: 14px; }
+  .line-field .lf-wordmark span { font-size: 46px; }
 }

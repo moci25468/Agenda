@@ -256,14 +256,9 @@ button.small { border-radius: 7px; }
 
 /* —— 考试倒计时：墨青无衬线 —— */
 .exam-countdown b { color: var(--accent); font-weight: 650; }
-.exam-countdown.urgent b { color: var(--fail); }
+.exam-countdown.urgent b { color: var(--fail-ink); }
 
 /* —— 周课表：冷感低饱和色板（青灰/钢蓝/靛灰/冷紫灰/灰绿） —— */
-.mini-course.tone-0 { border-left-color: #4E7B74; background: #DEEAE7; }
-.mini-course.tone-1 { border-left-color: #5E7490; background: #E2E8F1; }
-.mini-course.tone-2 { border-left-color: #66689A; background: #E6E7F2; }
-.mini-course.tone-3 { border-left-color: #7D6E80; background: #ECE8EF; }
-.mini-course.tone-4 { border-left-color: #6B826F; background: #E4EDE5; }
 .week-grid { box-shadow: none; }
 
 /* —— 表单：冷灰底输入框 —— */
@@ -324,11 +319,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 .course-time .sections { color: var(--faint); }
 
 /* 周课表：冷感低饱和色，五类课一眼可分 */
-.mini-course.tone-0 { border-left-color: #4E7B74; background: #DEEAE7; }
-.mini-course.tone-1 { border-left-color: #5E7490; background: #E2E8F1; }
-.mini-course.tone-2 { border-left-color: #66689A; background: #E6E7F2; }
-.mini-course.tone-3 { border-left-color: #7D6E80; background: #ECE8EF; }
-.mini-course.tone-4 { border-left-color: #6B826F; background: #E4EDE5; }
 .mini-course .n { color: var(--text); font-weight: 650; letter-spacing: 0; }
 .mini-course .r { color: color-mix(in srgb, var(--text) 62%, transparent); }
 
@@ -364,11 +354,6 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); box-sha
 }
 .statusbar::-webkit-scrollbar { display: none; }
 
-.mini-course.tone-0 { border-left-color: #4E7B74; background: #DEEAE7; }
-.mini-course.tone-1 { border-left-color: #5E7490; background: #E2E8F1; }
-.mini-course.tone-2 { border-left-color: #66689A; background: #E6E7F2; }
-.mini-course.tone-3 { border-left-color: #7D6E80; background: #ECE8EF; }
-.mini-course.tone-4 { border-left-color: #6B826F; background: #E4EDE5; }
 
 .week-head-cell { padding: 11px 6px 12px; }
 .week-head-cell .dow { font-size: 11px; font-weight: 650; letter-spacing: 0.1em; }

@@ -61,7 +61,22 @@ a.brand-lockup { color: inherit; text-decoration: none; cursor: pointer; -webkit
 a.brand-lockup:hover h1 { color: var(--accent); }
 a.brand-lockup:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
 header h1 { font-size: 34px; letter-spacing: -0.02em; }
-header h1 .brand-cn { color: var(--sub); letter-spacing: 0.02em; }
+/* 「知序」= 产品中文名：与 "Agenda" 同一衬线、17px、无胶囊无等宽。
+   写在 native.css（最后加载）是因为 skin-cool.css 用 header h1 .brand-cn 把字体压回了 12px 等宽，
+   那是本文件之前唯一还在生效的 brand-cn 规则。 */
+header h1 .brand-cn {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  vertical-align: 2px;
+}
 .header-sub { font-size: 13px; letter-spacing: 0; }
 .statusbar {
   margin: 0 0 4px;
@@ -212,10 +227,13 @@ nav button:hover {
   background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text);
 }
+/* 选中态：松绿实底 + --accent-ink 文字。
+   原来的「--fill-strong 灰底 + --text 文字」与导航底只差 1.20:1（浅）/ 1.50:1（深），
+   区分完全靠 400→600 的字重，几乎看不出当前所在。实底方案实测 5.26:1（浅）/ 8.00:1（深）。 */
 nav button.active, nav button.active:hover {
   border: 0;
-  background: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
   box-shadow: none;
 }
@@ -238,8 +256,8 @@ nav button.active::after { content: none; }
   font-weight: 400;
 }
 .settings-nav button.active {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 #tab-settings > .form-actions {
@@ -295,16 +313,9 @@ nav button.active::after { content: none; }
 .course-time .range { font-weight: 600; letter-spacing: -0.01em; }
 .course-row { padding: 24px 0; }
 
-/* 周课表：中性底色 + 一条蓝色提示线，避免整页蓝色块 */
+/* 周课表：底色、圆角、描边与字号层级统一由 v2-visual.css 接管，
+   这里的 .mini-course 底色/绿竖条是 v2 之前的遗留（已被覆盖，保留只会增加冲突面）。 */
 .week-grid { overflow: hidden; box-shadow: none; }
-.mini-course, .mini-course.tone-0, .mini-course.tone-1,
-.mini-course.tone-2, .mini-course.tone-3, .mini-course.tone-4 {
-  border-left: 3px solid var(--accent);
-  border-radius: 8px;
-  background: var(--fill);
-  color: var(--text);
-  box-shadow: none;
-}
 .mini-course .n { color: var(--text); font-weight: 600; }
 .mini-course .t, .mini-course .r { color: var(--sub); }
 .week-cell .wc-free { border-radius: 999px; }
@@ -345,8 +356,8 @@ nav button.active::after { content: none; }
 .auth-tabs button.primary, .auth-tabs button.primary:hover,
 .theme-choice button.active, .theme-choice button.active:hover {
   border: 0;
-  background: var(--text);
-  color: var(--bg);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 .week-menu, .sheet-panel, .confirm-box, .room-pop-panel {
@@ -357,22 +368,22 @@ nav button.active::after { content: none; }
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 #toast { border-radius: 999px; background: var(--text); color: var(--bg); }
-#toast[data-type="success"] { background: var(--ok); color: #ffffff; }
-#toast[data-type="error"] { background: var(--fail); color: #ffffff; }
-#toast[data-type="warn"] { background: var(--warn); color: #ffffff; }
-.net-banner { background: var(--fail); box-shadow: none; }
+/* 语义 toast 配色只在 interaction.css 定义（走 --toast-*-bg 令牌）。
+   这里曾经用 --ok/--fail/--warn 覆盖过一次，白字对比度只有 2.06~3.55:1，已删除。 */
+.net-banner { background: var(--toast-fail-bg); box-shadow: none; }
 
 @media (max-width: 720px) {
   /* 手机端整体紧凑化：收紧留白与字号，避免松垮 */
   header { gap: 8px; padding-bottom: 14px; }
   header h1 { font-size: 23px; }
-  header h1 .brand-cn { font-size: 15px; }
+  header h1 .brand-cn { font-size: 15px; vertical-align: 1px; }
   .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
   .header-sub { display: none; }
   .header-right { gap: 6px; }
   .header-right .badge, #userBox { display: none; }
-  .header-right button.small { min-height: 30px; padding: 5px 10px; font-size: 11px; }
-  #syncBtn { min-height: 30px; padding: 5px 11px; font-size: 11px; }
+  /* 触控目标：iOS HIG 要求 ≥44×44pt。原 30px 高 + 6px 间距的「退出」接近破坏性操作，容易误触。 */
+  .header-right button.small { min-height: 44px; padding: 0 14px; font-size: 13px; }
+  #syncBtn { min-height: 44px; padding: 0 15px; font-size: 13px; }
   .card { padding: 18px; border-radius: 16px; }
   .card + .card { margin-top: 14px; }
   .card h2 { font-size: 20px; margin-bottom: 12px; }
@@ -400,10 +411,12 @@ nav button.active::after { content: none; }
   }
   #nav button, #nav button.active {
     border: 0;
-    border-radius: 999px;
+    border-radius: 12px;
     box-shadow: none;
   }
-  #nav button.active { background: var(--text); color: var(--bg); }
+  /* 底部标签栏选中态按 iOS tab bar 惯例：不着底色，图标与文字一起染成强调色。
+     实底胶囊在 5 个等宽项里会显得过重，也让「图标 20px + 文字」在胶囊内上下留白不均。 */
+  #nav button.active { background: transparent; color: var(--accent); font-weight: 600; }
   /* 设置分区吸顶条：磨砂悬浮分段控件，滚动时与内容拉开层次 */
   .settings-nav {
     margin: 0 0 12px;
@@ -427,7 +440,7 @@ nav button.active::after { content: none; }
     border-radius: 0;
     background: transparent;
     color: var(--faint);
-    font-size: 10.5px;
+    font-size: 12px;
     letter-spacing: 0.02em;
     line-height: 1.4;
     white-space: nowrap;
@@ -459,7 +472,8 @@ nav button.active::after { content: none; }
   .card { padding: 16px; }
   .today-card { padding: 0; }
   .today-card .day-head .date { font-size: 30px; }
-  nav button { font-size: 11px; padding: 7px 12px; }
+  #nav button { font-size: 11px; padding: 7px 12px; }
+  header h1 .brand-cn { font-size: 14px; }
 }
 
 /* 宽屏（≥1200px）：内容区几乎铺满视口，两侧仅留极小边距 */
@@ -499,6 +513,10 @@ nav button.active::after { content: none; }
   pointer-events: none;
   line-height: 1;
   z-index: 0;
+  /* 水印只能待在内容之下的位置：向上渐隐，避免 A / g 的笔画横穿功能列表文字。
+     branding 永远让位于内容。 */
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 38%, transparent 78%);
+  mask-image: linear-gradient(to top, #000 0%, #000 38%, transparent 78%);
 }
 .auth-screen > * { position: relative; z-index: 1; }
 html[data-theme="dark"] .auth-screen {
@@ -563,18 +581,10 @@ html[data-theme="dark"] .auth-screen::before { color: rgba(250, 250, 248, 0.045)
            手机 = iOS 设置（大标题 + 分组列表 → 详情 → 返回）
    强调色统一：选中用中性灰，蓝色只留给主按钮 / 链接 / 少数图标
    ============================================================ */
-/* --- 配色收拢：把各处"黑色胶囊"改成中性灰，消除黑蓝混杂 --- */
-#nav button.active, #nav button.active:hover,
-.theme-choice button.active, .theme-choice button.active:hover {
-  background: var(--fill-strong) !important;
-  color: var(--text) !important;
-}
-.theme-choice button.active { border-color: transparent !important; }
-/* 设置侧栏选中：灰色胶囊 + 深色字（macOS 系统设置风格） */
+/* --- 配色收拢：分段控件的选中态统一走「松绿实底 + --accent-ink」，
+       与主导航同一套语言，不再出现黑胶囊 / 灰胶囊 / 蓝胶囊三种主操作。 --- */
+/* 设置侧栏选中：字重恒定，避免切换分区时文字加粗引起尺寸微跳 */
 .settings-nav button.active, .settings-nav button.active:hover {
-  background: var(--fill-strong) !important;
-  color: var(--text) !important;
-  /* 字重恒定：选中仅靠背景区分，避免切换分区时文字加粗引起尺寸微跳 */
   font-weight: 500 !important;
 }
 
@@ -598,13 +608,11 @@ html[data-theme="dark"] .auth-screen::before { color: rgba(250, 250, 248, 0.045)
     flex-direction: column;
     align-items: stretch;
     gap: 3px;
-    /* 锁定导航尺寸：切换「外观/账号」等分区时高度/位置恒定，不随内容或选中态变化。
-       6 个分区（外观/账号/同步/推送/课表来源/用户管理），每项 38px + 3px 间距 + 16px 内边距 ≈ 262px */
+    /* 侧栏高度：只给 min-height，不锁死 height/max-height/flex-basis。
+       写死 262px 时，4 个可见分区（管理员 5 个）底部会留约 28px 空白，
+       且用户放大字号后 38px 行会溢出固定高度容器被裁掉。 */
     box-sizing: border-box;
-    height: 262px;
     min-height: 262px;
-    max-height: 262px;
-    flex: 0 0 262px;
     padding: 8px;
     margin: 0;
     border: 0;
@@ -684,6 +692,7 @@ html[data-theme="dark"] .auth-screen::before { color: rgba(250, 250, 248, 0.045)
   .ios-row-ic.ic-sync       { background: linear-gradient(160deg, #4a5a52 0%, #2c3a34 100%); }
   .ios-row-ic.ic-push       { background: linear-gradient(160deg, #5c5446 0%, #3a352a 100%); }
   .ios-row-ic.ic-ai         { background: linear-gradient(160deg, #465060 0%, #232833 100%); }
+  .ios-row-ic.ic-source     { background: linear-gradient(160deg, #465060 0%, #232833 100%); }
   .ios-row-ic svg {
     width: 18px; height: 18px; fill: none; stroke: #fff;
     stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
@@ -777,24 +786,29 @@ html[data-theme="dark"] .auth-screen::before { color: rgba(250, 250, 248, 0.045)
 }
 /* 白卡 rest 态：苹果灰底上的一层轻阴影（覆盖上游把阴影清零的规则） */
 .card, .today-card { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04); }
-/* hover：卡片轻微上浮 + 阴影扩散（仅支持悬停的设备） */
+/* hover：静态卡片只换描边色，不上浮。
+   原来每一张 .card（含不可点的）hover 都会 translateY(-2px) + 阴影扩散、500ms——
+   这是「带渐变强调的大数字 + 悬停上浮」那一类模板化动作，且动效加在高频交互上。
+   真正可点的卡片（.next-class / .tb-tomorrow）保留轻上浮，见下方 #tab-today 块。 */
 @media (hover: hover) {
   .card {
-    transition: transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1),
-                box-shadow 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
   .card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+    border-color: var(--line-strong);
   }
 }
-/* 桌面顶部导航：Apple Vibrancy Nav（白色 80% + blur 20px + 底部细分隔线） */
+/* 桌面导航：毛玻璃功能层。
+   这里原本还有一条 border-bottom: 1px solid rgba(0,0,0,.12)——那是 nav 还是「顶部整宽横条」
+   时写的；后来 nav 在 ≥1000px 变成 18px 圆角左侧栏、在 721–999px 变成胶囊，底边没删，
+   于是一条直线横穿圆角底部、在拐角处戛然而止（4× 放大确认）。
+   悬浮功能层不该带内容层的分隔线，已删除；背景也从硬编码白改为走 --card 令牌。 */
 @media (min-width: 721px) {
   nav {
-    background: rgba(255, 255, 255, 0.8);
-    backdrop-filter: blur(20px);
+    background: color-mix(in srgb, var(--card) 80%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    border-bottom: 0;
   }
 }
 
@@ -815,22 +829,31 @@ html[data-theme="dark"] #settingsNav {
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
 }
-/* 深色：选中态用松绿 18% 底 + 圆角，hover 用白色 8%（macOS 列表行） */
-html[data-theme="dark"] nav button.active,
-html[data-theme="dark"] nav button.active:hover,
-html[data-theme="dark"] .settings-nav button.active,
-html[data-theme="dark"] .settings-nav button.active:hover {
-  background: rgba(52, 199, 154, 0.18) !important;
-  color: var(--text) !important;
-  box-shadow: none !important;
-}
+/* 深色：hover 用白色 8%（macOS 列表行）。选中态不需要单独规则——
+   --accent / --accent-ink 在深色下自动反演（#34c79a 底 + #0a1f19 字 = 8.00:1）。
+   这里曾经有一条「松绿 18% 底」的规则，但它被上面带 ID 的 !important 在特异性上压死，
+   从未生效（实测 activeBg = #3a3a3c），且 18% 松绿 on #1c1c1e 也只有 1.41:1。 */
 html[data-theme="dark"] nav button:hover,
 html[data-theme="dark"] .settings-nav button:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text);
 }
-/* 深色：强调色统一为松绿（覆盖残留的电光蓝类名） */
-html[data-theme="dark"] .section-kicker { color: var(--accent); }
+/* 这条 hover 的特异性 (0,1,2,2) 高于 nav button.active:hover (0,0,2,2)，
+   不补一条的话深色下鼠标划过选中项会退回灰底白字。 */
+html[data-theme="dark"] nav button.active:hover,
+html[data-theme="dark"] .settings-nav button.active:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+@media (max-width: 720px) {
+  html[data-theme="dark"] #nav button.active:hover {
+    background: transparent;
+    color: var(--accent);
+  }
+}
+/* 深色：强调色统一为松绿（覆盖残留的电光蓝类名）。
+   .section-kicker 不再在深色下改染松绿——同一元素在两种模式下含义不同（浅色=中性灰、
+   深色=强调色）违反了「不重新定义动态色的语义」，松绿留给状态与主操作。 */
 html[data-theme="dark"] .card h2 { color: var(--text); }
 
 /* 深色：卡片标题用衬线（macOS 风格的「人味」），正文保持无衬线桌面密度 */
@@ -870,32 +893,14 @@ html[data-theme="dark"] .today-card .day-head .date {
 .week-period { background: var(--fill); }
 .week-cell { border: 0; }
 
-/* 3. 今日列：松绿明确高亮（表头绿底白字 + 整列淡绿），去掉内部 border-left 直角线 */
-.week-head-cell.today {
-  background: var(--accent);
-}
+/* 3. 今日列：位置由表头文字 + 2px 强调色下划线标出，整列用中性灰洗底。
+   强调色不铺整列（color.md：强调色只留给状态与当前位置）。 */
+.week-head-cell.today { background: none; }
 .week-head-cell.today .dow,
-.week-head-cell.today .dnum { color: #ffffff; }
-.week-cell.today { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.week-head-cell.today .dnum { color: var(--accent); }
+.week-cell.today { background: var(--fill); }
 
-/* 4. 课程块：松绿明度阶梯，圆角统一 8px（与网格 24px 拉开层级，不突兀），去边框 */
-.mini-course,
-.mini-course.tone-0,
-.mini-course.tone-1,
-.mini-course.tone-2,
-.mini-course.tone-3,
-.mini-course.tone-4 {
-  border-left: 0;
-  border-radius: 8px;
-  padding: 9px 10px;
-  margin-bottom: 6px;
-  background: color-mix(in srgb, var(--accent) 9%, var(--card));
-  box-shadow: none;
-}
-.mini-course.tone-1 { background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
-.mini-course.tone-2 { background: color-mix(in srgb, var(--accent) 13%, var(--card)); }
-.mini-course.tone-3 { background: color-mix(in srgb, var(--accent) 16%, var(--card)); }
-.mini-course.tone-4 { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+/* 4. 课程块：字号层级（底色、圆角、描边由 v2-visual.css 统一接管） */
 .mini-course .n { font-size: 13px; font-weight: 650; color: var(--text); }
 .mini-course .t { font-size: 11px; color: var(--sub); }
 .mini-course .r { font-size: 12px; color: var(--sub); }
@@ -933,20 +938,8 @@ html[data-theme="dark"] .week-grid > div { background: #2c2c2e; }
 html[data-theme="dark"] .week-head-cell { background: #2c2c2e; }
 html[data-theme="dark"] .week-period { background: #262628; }
 html[data-theme="dark"] .week-cell { border: 0; }
-html[data-theme="dark"] .week-head-cell.today { background: var(--accent); }
-html[data-theme="dark"] .week-cell.today { background: rgba(52, 199, 154, 0.14); }
-html[data-theme="dark"] .mini-course,
-html[data-theme="dark"] .mini-course.tone-0,
-html[data-theme="dark"] .mini-course.tone-1,
-html[data-theme="dark"] .mini-course.tone-2,
-html[data-theme="dark"] .mini-course.tone-3,
-html[data-theme="dark"] .mini-course.tone-4 {
-  background: rgba(52, 199, 154, 0.16);
-}
-html[data-theme="dark"] .mini-course.tone-1 { background: rgba(52, 199, 154, 0.10); }
-html[data-theme="dark"] .mini-course.tone-2 { background: rgba(52, 199, 154, 0.22); }
-html[data-theme="dark"] .mini-course.tone-3 { background: rgba(52, 199, 154, 0.28); }
-html[data-theme="dark"] .mini-course.tone-4 { background: rgba(52, 199, 154, 0.13); }
+html[data-theme="dark"] .week-head-cell.today { background: none; }
+html[data-theme="dark"] .week-cell.today { background: var(--fill); }
 html[data-theme="dark"] .day-card { background: #2c2c2e; border-color: rgba(255, 255, 255, 0.10); }
 html[data-theme="dark"] .day-card-head { background: #2c2c2e; }
 html[data-theme="dark"] .day-card.today .day-card-head { background: var(--accent); }
@@ -971,7 +964,7 @@ html[data-theme="dark"] .day-card.today .day-card-head { background: var(--accen
 }
 .next-class:hover { border-color: var(--accent); background: var(--fill); }
 .next-class .nc-main { flex: 1; min-width: 0; }
-.next-class .nc-kicker { color: var(--accent); font-size: 10px; font-weight: 650; letter-spacing: 0.1em; }
+.next-class .nc-kicker { color: var(--accent); font-size: 11px; font-weight: 650; letter-spacing: 0.1em; }
 .next-class .nc-name {
   margin-top: 3px; color: var(--text); font-size: 16px; font-weight: 650;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1022,7 +1015,7 @@ html[data-theme="dark"] .day-card.today .day-card-head { background: var(--accen
   color: var(--accent); font-size: 20px; font-weight: 650;
   line-height: 1; font-variant-numeric: tabular-nums;
 }
-.next-class .nc-ring-center span { margin-top: 3px; color: var(--sub); font-size: 9px; white-space: nowrap; }
+.next-class .nc-ring-center span { margin-top: 3px; color: var(--sub); font-size: 11px; white-space: nowrap; }
 
 /* 移动端：圆环缩小，时间轴保留 */
 @media (max-width: 720px) {
@@ -1227,8 +1220,8 @@ html[data-theme="dark"] .next-class .nc-track-dot { border-color: #2c2c2e; }
   border-left-color: var(--fail);
   background: color-mix(in srgb, var(--fail) 8%, transparent);
 }
-.exam-list .exam-row.exam-soon .exam-when { color: var(--warn); }
-.exam-list .exam-row.exam-today .exam-when { color: var(--fail); }
+.exam-list .exam-row.exam-soon .exam-when { color: var(--warn-ink); }
+.exam-list .exam-row.exam-today .exam-when { color: var(--fail-ink); }
 .exam-countdown.cd-cn b { font-size: 20px; }
 
 /* 周课表：周末列弱化（保留课程可读性，主要淡化表头与空格）；今日列表头标「今天」 */
@@ -1240,7 +1233,7 @@ html[data-theme="dark"] .next-class .nc-track-dot { border-color: #2c2c2e; }
   padding: 1px 5px;
   border-radius: 999px;
   background: color-mix(in srgb, rgba(255, 255, 255, 0.22), transparent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 500;
 }
 .day-card.weekend { opacity: 0.72; }
@@ -1271,8 +1264,8 @@ html[data-theme="dark"] .next-class .nc-track-dot { border-color: #2c2c2e; }
   border-left: 2px solid var(--warn);
 }
 .ov-exam .ov-cd { flex: 0 0 auto; text-align: center; }
-.ov-exam .ov-cd b { display: block; color: var(--warn); font: 650 26px/1 var(--font-num, var(--font-mono)); }
-.ov-exam .ov-cd span { display: block; margin-top: 3px; color: var(--sub); font-size: 9px; }
+.ov-exam .ov-cd b { display: block; color: var(--warn-ink); font: 650 26px/1 var(--font-num, var(--font-mono)); }
+.ov-exam .ov-cd span { display: block; margin-top: 3px; color: var(--sub); font-size: 11px; }
 .ov-exam .ov-en { font-size: 13px; font-weight: 600; line-height: 1.5; }
 .ov-exam .ov-em { margin-top: 4px; color: var(--sub); font-size: 11px; line-height: 1.5; }
 html[data-theme="dark"] .ov-cell { border-left-color: #3a3a3c; }
@@ -1304,7 +1297,7 @@ html[data-theme="dark"] .ov-exam { border-left-color: var(--warn); }
   color: var(--accent); background: var(--accent-soft);
 }
 .today-bento .next-class .nc-done-check { font-size: 30px; line-height: 1; font-weight: 650; }
-.today-bento .next-class .nc-done-label { font-size: 10px; letter-spacing: 0.08em; opacity: 0.85; }
+.today-bento .next-class .nc-done-label { font-size: 11px; letter-spacing: 0.08em; opacity: 0.85; }
 html[data-theme="dark"] .today-bento .next-class .nc-done { background: rgba(52, 199, 154, 0.14); }
 .today-bento .ov-cell {
   min-height: 74px; display: flex; flex-direction: column; justify-content: center;
@@ -1317,7 +1310,7 @@ html[data-theme="dark"] .today-bento .next-class .nc-done { background: rgba(52,
 .today-bento .ov-cell:first-child,
 html[data-theme="dark"] .today-bento .ov-cell:first-child { border-left-color: var(--line); }
 .today-bento .ov-sub {
-  margin-top: 3px; color: var(--faint); font-size: 10.5px; line-height: 1.35;
+  margin-top: 3px; color: var(--faint); font-size: 12px; line-height: 1.35;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .today-bento .tb-tomorrow {
@@ -1347,7 +1340,7 @@ html[data-theme="dark"] .today-bento .tb-tomorrow:hover { border-color: var(--ac
   .today-bento { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 2px 0 6px; }
   .today-bento .ov-cell { min-height: 58px; padding: 10px 12px; }
   .today-bento .ov-val { font-size: 22px; }
-  .today-bento .ov-sub { font-size: 10px; }
+  .today-bento .ov-sub { font-size: 11px; }
   /* 大卡压缩：课已结束时不再占据过高空间 */
   .today-bento .next-class {
     grid-column: 1 / -1; grid-row: auto;
@@ -1356,7 +1349,7 @@ html[data-theme="dark"] .today-bento .tb-tomorrow:hover { border-color: var(--ac
   .today-bento .next-class .nc-name { font-size: 19px; }
   .today-bento .next-class .nc-done { width: 52px; height: 52px; }
   .today-bento .next-class .nc-done-check { font-size: 22px; }
-  .today-bento .next-class .nc-done-label { font-size: 9px; }
+  .today-bento .next-class .nc-done-label { font-size: 11px; }
   .today-bento .next-class .nc-ring { width: 56px; height: 56px; }
   .today-bento .next-class .nc-ring-center b { font-size: 17px; }
   .today-bento .tb-tomorrow { grid-column: 1 / -1; min-height: 48px; padding: 10px 14px; }
@@ -1418,17 +1411,19 @@ html[data-theme="dark"] .today-bento .tb-tomorrow:hover { border-color: var(--ac
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
   transition: box-shadow 0.22s ease, transform 0.22s ease;
 }
-/* 顶部品牌色条：门户=绿 / 正方=蓝，作为「一套」的统一视觉语言 */
+/* 顶部色条：门户=松绿（主数据源）/ 正方=石青灰（次数据源）。
+   原来正方用的是 #0071e3→#0a84ff 系统蓝，与「松绿唯一强调色」的规则冲突；
+   现在收进课块色板里的 tone-1 石青，全站不再出现第二种彩色强调。 */
 #tab-source .source-card::after {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
 }
-#sourcePortalCard::after { background: linear-gradient(90deg, #34c759, #30d158); }
-#sourceZfCard::after { background: linear-gradient(90deg, #0071e3, #0a84ff); }
+#sourcePortalCard::after { background: linear-gradient(90deg, var(--accent), var(--accent-hover)); }
+#sourceZfCard::after { background: linear-gradient(90deg, #5E7490, #4E6A7E); }
 /* 主操作区沉底：两卡底部按钮始终对齐 */
 #tab-source .source-card > .form-actions:last-of-type { margin-top: auto; padding-top: 14px; }
 #tab-source .source-card:hover {
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
-  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+  border-color: var(--accent);
 }
 html[data-theme="dark"] #tab-source .source-card { box-shadow: none; }
 html[data-theme="dark"] #tab-source .source-card:hover {
@@ -1444,11 +1439,11 @@ html[data-theme="dark"] #tab-source .source-card:hover {
 }
 #sourcePortalCard .source-card-head::before {
   background-color: var(--accent-soft);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2334c759' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='13' rx='2'/%3E%3Cline x1='8' y1='21' x2='16' y2='21'/%3E%3Cline x1='12' y1='17' x2='12' y2='21'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%231d7a5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='13' rx='2'/%3E%3Cline x1='8' y1='21' x2='16' y2='21'/%3E%3Cline x1='12' y1='17' x2='12' y2='21'/%3E%3C/svg%3E");
 }
 #sourceZfCard .source-card-head::before {
   background-color: var(--accent-soft);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230071e3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/%3E%3Cpath d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%235E7490' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5A2.5 2.5 0 0 1 6.5 17H20'/%3E%3Cpath d='M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'/%3E%3C/svg%3E");
 }
 /* 图标徽章后：标题块（主标题 + 副标）放左侧 */
 #tab-source .source-card-head .sch-text {
@@ -1472,10 +1467,10 @@ html[data-theme="dark"] #tab-source .source-card:hover {
   background: var(--faint);
 }
 #tab-source .source-card-head .badge.real {
-  color: #1a8a4a; border-color: rgba(52, 199, 89, 0.35);
+  color: var(--ok-ink); border-color: rgba(52, 199, 89, 0.35);
   background: rgba(52, 199, 89, 0.10);
 }
-html[data-theme="dark"] #tab-source .source-card-head .badge.real { color: #34c759; }
+html[data-theme="dark"] #tab-source .source-card-head .badge.real { color: var(--ok-ink); }
 #tab-source .source-card-head .badge.real::before { background: #34c759; }
 /* 说明文字：更舒展的行高与层次 */
 #tab-source .source-card > .hint { line-height: 1.75; }
@@ -1558,8 +1553,6 @@ html[data-theme="dark"] #tab-source .source-card-head .badge.real { color: #34c7
 }
 #tab-today .today-bento .ov-cell:hover {
   border-color: var(--accent);
-  box-shadow: var(--shadow-2);
-  transform: translateY(-2px);
 }
 #tab-today .today-bento .ov-cell > .ov-val,
 #tab-today .today-bento .ov-cell > .ov-label,
@@ -1691,9 +1684,221 @@ html[data-theme="dark"] #tab-source .source-card-head .badge.real { color: #34c7
   #tab-today .today-bento .ov-cell > .ov-val { font-size: 26px; }
   #tab-today > .today-card > .day-head .date { font-size: 30px; }
 }
+
+/* ============================================================
+   移动端「今日」首屏重排（≤720px）
+   实测 390×844：header 20–52、statusbar 67–98、日期 127–160、
+   bento 172–631（459px / 5 张卡）、今日列表卡 643 起 —— 不滚动只看得到 1/3 的今日课程，
+   而「明日安排」还排在今日真实课表之前。
+   做法：让 .today-bento 退化为 display:contents，把它的子节点交还给 .today-card 网格排序，
+   得到「日期 → 下一节课 → 今日课程列表 → 一行统计 → 明日」；
+   4 张统计卡压成一条紧凑统计条（原来 5 张卡 = 5 个数字 + 5 行注释，占掉半屏）。
+   ============================================================ */
+@media (max-width: 720px) {
+  #tab-today > .today-card {
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+    align-items: stretch;
+  }
+  #tab-today .today-bento { display: contents; }
+  #tab-today > .today-card > .day-head,
+  #tab-today .today-bento .next-class,
+  #tab-today .today-card > #todayList,
+  #tab-today .today-bento .tb-tomorrow { grid-column: 1 / -1; }
+  #tab-today > .today-card > .day-head { order: 0; }
+  #tab-today .today-bento .next-class { order: 1; }
+  #tab-today .today-card > #todayList { order: 2; }
+  #tab-today .today-bento .ov-cell { order: 3; }
+  #tab-today .today-bento .tb-tomorrow { order: 4; }
+
+  /* 统计条：每格只留「标签 + 大数」，注释行在窄屏没有空间，收起 */
+  #tab-today .today-bento .ov-cell {
+    min-height: 0;
+    padding: 10px 8px;
+    gap: 2px;
+    align-items: center;
+    text-align: center;
+  }
+  #tab-today .today-bento .ov-cell > .ov-label {
+    min-height: 0;
+    margin: 0;
+    padding-left: 0;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  #tab-today .today-bento .ov-cell > .ov-label::before,
+  #tab-today .today-bento .ov-cell > .ov-label::after { display: none; }
+  #tab-today .today-bento .ov-cell > .ov-val { font-size: 22px; }
+  #tab-today .today-bento .ov-cell > .ov-val small { font-size: 12px; }
+  #tab-today .today-bento .ov-cell > .ov-sub { display: none; }
+
+  /* 下一节课大卡：不再占 2×2 的高度 */
+  #tab-today .today-bento .next-class {
+    min-height: 0;
+    padding: 14px 16px;
+  }
+  #tab-today .today-bento .next-class .nc-name { font-size: 19px; }
+  #tab-today .today-bento .next-class .nc-ring { width: 56px; height: 56px; }
+  #tab-today .today-bento .next-class .nc-ring-center b { font-size: 17px; }
+  #tab-today .today-bento .next-class .nc-done { width: 52px; height: 52px; }
+  #tab-today .today-bento .next-class .nc-done-check { font-size: 22px; }
+  #tab-today .today-bento .tb-tomorrow { min-height: 48px; padding: 10px 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   #tab-today .today-bento .ov-cell,
   #tab-today .today-bento .next-class { transition: none; }
   #tab-today .today-bento .ov-cell:hover,
   #tab-today .today-bento .next-class:hover { transform: none; }
+}
+
+/* ============================================================
+   移动端「日程」页首屏压缩（≤720px）
+   实测 390×844：周标题「第 14 周 · 12月1日 – 12月7日」在 20px/650 的胶囊里折成两行
+   （约 80px 高），「跳转 / 更多」换到第三行，然后是 2×2 + 考试行的概览卡（约 230px），
+   第一张日卡在 y≈560 —— 要滑过三行导航 + 概览才见到课表。
+   做法：标题单行省略、翻周改 44×44 图标按钮、「跳转」收进「更多」菜单、
+   概览压成一行四格 + 一行考试。
+   ============================================================ */
+@media (max-width: 720px) {
+  .week-nav { flex-wrap: nowrap; gap: 6px; margin-bottom: 12px; }
+  .week-nav .label {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 15px;
+    font-weight: 650;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .week-nav .label .back-hint { display: none; }
+  .week-nav .week-arrow {
+    flex: 0 0 auto;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  .week-nav .week-arrow .wa-t { display: none; }
+  .week-nav .week-arrow::before { content: "‹"; font-size: 22px; line-height: 1; }
+  .week-nav #nextWeek::before { content: "›"; }
+  .week-nav #weekJumpBtn { display: none; }
+  .week-tools { margin-left: 0; gap: 6px; }
+  .week-tools #weekMoreBtn { min-height: 44px; padding: 0 14px; }
+
+  /* 概览：四格一行 + 考试一行，去掉左侧竖线改居中 */
+  #tab-week > .week-overview {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  #tab-week > .week-overview .ov-cell {
+    padding-left: 0;
+    border-left: 0;
+    text-align: center;
+  }
+  #tab-week > .week-overview .ov-val { font-size: 20px; }
+  #tab-week > .week-overview .ov-val small { font-size: 11px; }
+  #tab-week > .week-overview .ov-label { margin-top: 3px; font-size: 11px; }
+  #tab-week > .week-overview .ov-exam {
+    grid-column: 1 / -1;
+    padding: 8px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  #tab-week > .week-overview .ov-cd b { font-size: 20px; }
+  #tab-week > .week-overview .ov-em { font-size: 11px; }
+}
+
+/* ============================================================
+   M10 / M11：圆角统一 + 状态条只在「今日」出现
+   .statusbar 原本在每个页签都占一整条（桌面 1058px 宽、24px 圆角、12px 灰字），
+   而其余卡片一律 18px 圆角；数据源状态在「设置」「成绩」「通知」页毫无意义。
+   ============================================================ */
+/* 卡片圆角唯一事实来源：--card-r / --td-r = 18px；--radius-l 只留给 sheet / popover 这类悬浮层。
+   只在桌面改：移动端 .statusbar 已去卡片化（border-radius: 0）。 */
+@media (min-width: 721px) {
+  .statusbar { border-radius: var(--card-r, 18px); }
+}
+/* 两条兜底：脚本写了 data-tab 用属性选择器；脚本未跑（首帧 / 异常）用 :has() */
+#app[data-tab]:not([data-tab="today"]) > .statusbar { display: none; }
+#app:has(> #tab-today.hidden) > .statusbar { display: none; }
+
+/* ============================================================
+   登录页文案层级（M21）
+   原来主视觉位置放的是一句个人格言，它不解释产品是什么；
+   现在第一行是产品说明，格言降为一行更小的引文。
+   ============================================================ */
+.auth-intro-quote {
+  max-width: 420px;
+  margin-top: 10px;
+  color: var(--faint);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.auth-reg-note {
+  margin-top: 2px;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .auth-intro-quote { margin: 8px auto 0; font-size: 12px; }
+}
+
+/* ============================================================
+   M3 / M13 / M15：桌面阅读宽度、周标题不再拉成搜索框、卡内分隔语言统一
+   ============================================================ */
+/* 1440px 下内容列实测 1058px，.hint 段落一行约 85 个汉字（中文舒适阅读 30–60 字）。
+   header 与背景仍铺满，只收窄内容列。 */
+@media (min-width: 1200px) {
+  #app > section,
+  #app > .statusbar { max-width: 980px; }
+}
+/* 周标题原来 flex:1 被拉成约 600px 宽的胶囊按钮，两侧各挂一个小按钮，看起来像搜索框。
+   改成按内容取宽，「回到本周」仍靠标题右侧的 back-hint 文字。
+   （移动端另有 ≤720 规则要它 flex:1 撑满，所以这里限定桌面。） */
+@media (min-width: 721px) {
+  .week-nav .label { flex: 0 1 auto; }
+  .week-nav .week-arrow { flex: 0 0 auto; }
+}
+/* 同一层级的列表只保留一种分隔语言：卡内一律用圆角小块，不再画直线 */
+.day-group-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
+/* 721–999px（iPad mini 竖屏 744px 落在这里）周课表 min-width:900px 会横向滚动，
+   加左右边缘渐隐作为「还有内容」的提示 */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .week-grid-scroll {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  }
+}
+
+/* ============================================================
+   M4：桌面主侧栏与设置子侧栏统一到一套度量
+   实测 1440 下主导航 232px / 18px 圆角 / 40px 行高 / 12px 项圆角 / 无图标；
+   设置子导航 214px / 14px 圆角 / 38px 行高 / 9px 项圆角 / 有图标。
+   两条并排 + 30px 间距，视觉上像一坨。SVG 一直都在 DOM 里，只是被
+   skin-fresh.css 的 `#nav button svg { display: none }` 藏了——这里在桌面侧栏档打开它。
+   ============================================================ */
+@media (min-width: 1000px) {
+  #app > nav button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  #app > nav button svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.78;
+  }
+  #app > nav button.active svg { opacity: 1; }
 }

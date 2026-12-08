@@ -58,7 +58,7 @@ textarea:focus {
   margin: 16px 0;
 }
 button.danger {
-  color: var(--fail);
+  color: var(--fail-ink);
   border-color: color-mix(in srgb, var(--fail) 30%, var(--card));
 }
 button.danger.solid {

@@ -1,6 +1,10 @@
       const $ = (s) => document.querySelector(s);
       const $$ = (s) => document.querySelectorAll(s);
       const WEEKDAY = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
+      // 课程不再按名字分配色相：HIG color.md 要求「一个颜色只表达一个含义」，
+      // 强调色只留给状态与当前位置。课程之间靠字号、位置与留白区分。
+
       let status = null,
         weekData = null,
         viewWeek = null,
@@ -164,9 +168,9 @@
       // 未配置数据源时的统一空状态：明确「暂无数据」并引导去设置，绝不展示演示内容
       function noSourceEmpty(title = "还没有数据") {
         return `<div class="empty"><div class="empty-title">${esc(title)}</div>`
-          + `<div class="empty-sub">请在「设置 → 账号」接入正方教务或融合门户，`
+          + `<div class="empty-sub">请在「设置 → 课表来源」接入融合门户或正方教务，`
           + `同步后这里就会显示你的真实数据。</div>`
-          + `<button class="small primary" data-go-source>去设置配置</button></div>`;
+          + `<button class="small primary" data-go-source>接入课表</button></div>`;
       }
 
       // 已接入数据源但还没拉到东西：提示「没有数据」+ 触发同步，不再给假数据
@@ -502,6 +506,8 @@
       </div>
       <div class="nc-done" aria-hidden="true"><span class="nc-done-check">✓</span><span class="nc-done-label">已完成</span></div>
       <div class="nc-arrow">›</div>`;
+          // 收尾状态降一档视觉重量，不和「正在上课」抢焦点
+          bar.classList.add("is-finished");
         } else {
           const left = Math.max(0, (current ? toMin(pick.end_time) : toMin(pick.start_time)) - nowMin);
           const meta = [pick.room || "教室待定", pick.campus || ""].filter(Boolean).join(" · ");
@@ -531,6 +537,7 @@
         </svg>
         <div class="nc-ring-center"><b>${left}</b><span>分钟${current ? "后下课" : "后上课"}</span></div>
       </div>`;
+          bar.classList.remove("is-finished");
         }
         bar.classList.remove("hidden");
         // 定时刷新时同步下方时间轴状态与联动高亮
@@ -930,12 +937,8 @@
         const maxEnd = data.courses.reduce((m, c) => Math.max(m, c.end), 10);
         for (let s = 11; s <= maxEnd; s += 2)
           blocks.push({ s, e: Math.min(s + 1, maxEnd) });
-        // 课程色调色板（01 §2.3）：同名课程恒定同色，跨天跨周不跳变
-        const toneOf = (name) => {
-          let h = 0;
-          for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-          return h % 5;
-        };
+        // 课程色板（v2）：同名课程恒定同色，跨天跨周不跳变。
+        // 全局 toneOf 在文件顶部定义，这里只消费。
         const cellHtml = (day, bi, isToday, iso) => {
           const b = blocks[bi];
           const list = data.courses
@@ -956,7 +959,7 @@
                         w.temp != null ? " " + w.temp + "℃" : ""
                       }${w.pop >= 30 ? " · " + w.pop + "%" : ""}</div>`
                     : "";
-                  return `<div class="mini-course tone-${toneOf(c.name)}">
+                  return `<div class="mini-course">
         <div class="t">${esc(c.start_time)}–${esc(c.end_time)} · ${c.start}-${c.end}节</div>
         <div class="n">${esc(c.name)}</div>
         <div class="r">${esc(c.room || "教室待定")}${c.note ? " · " + esc(c.note) : ""}</div>
@@ -1903,8 +1906,8 @@
                 // 整页已有「去设置配置」入口，这里只说明状态，不重复放按钮
                 ? `<div class="empty"><div class="empty-title">还没有考试数据</div><div class="empty-sub">接入正方教务后，考试安排会随同步自动带出。</div></div>`
                 : examData.provider === "portal"
-                  ? `<div class="empty">门户只提供课表；填写正方账号后，同步会额外拉取考试<br><button class="small" data-go-source>去设置填写正方账号</button></div>`
-                  : `<div class="empty">当前数据源不支持考试查询，请在设置 → 账号接入正方教务<br><button class="small" data-go-source>前往账号设置</button></div>`;
+                  ? `<div class="empty">门户只提供课表；填写正方账号后，同步会额外拉取考试<br><button class="small primary" data-go-source>去填写正方账号</button></div>`
+                  : `<div class="empty">当前数据源不支持考试查询，请在「设置 → 课表来源」接入正方教务<br><button class="small primary" data-go-source>前往课表来源</button></div>`;
             $("#examHint").textContent = examData.supported
               ? "考试数据来自正方教务，随每次同步更新；点「编辑考试」可手动添加或调整，临时调考以教务系统为准。"
               : "";
@@ -2041,7 +2044,7 @@
             ? `<div class="empty">暂未获取到成绩，点顶部「立即同步」从正方教务拉取</div>`
             : gradesData.has_source === false
               ? noSourceEmpty("还没有成绩数据")
-              : `<div class="empty">成绩来自正方教务，请先到「设置 → 账号」接入正方账号<br><button class="small" data-go-source>去设置配置</button></div>`)
+              : `<div class="empty">成绩来自正方教务，请先到「设置 → 课表来源」接入正方账号<br><button class="small primary" data-go-source>接入课表</button></div>`)
             + (err ? `<div class="empty"><small>成绩同步失败：${esc(err)}</small></div>` : "");
           hint.textContent = err
             ? "成绩同步失败，显示的是上次成功同步的结果；请检查正方配置或接口路径。"
@@ -3269,6 +3272,9 @@
         if (tab !== "settings") $("#chaoxingSmsCode").value = "";
         // 移动端底部导航切页后回到顶部，避免停在上一页的滚动位置
         if (window.matchMedia("(max-width: 720px)").matches) window.scrollTo(0, 0);
+        // 数据源状态条只在「今日」有意义：设置 / 成绩 / 通知页不需要知道上次同步时间。
+        // 写进 data-tab 供 CSS 隐藏（另有 :has() 兜底，脚本未跑时也生效）。
+        $("#app").dataset.tab = tab;
         $$("#nav button").forEach((b) => {
           const on = b.dataset.tab === tab;
           b.classList.toggle("active", on);
@@ -3741,9 +3747,12 @@
       const settingsNav = $("#settingsNav");
       const mainNav = $("#nav");
       // 设置分区卡片 -> 导航按钮的映射（一个分区可能对应多张卡片）
+      // 「课表来源」是独立一级分区：新用户打开空的「今日」页，接入门户是唯一前置条件，
+      // 原来它被埋在「账号」里，手机端设置首页连一行入口都没有。
       const SETTINGS_GROUP_CARDS = {
         settingsAppearance: ["settingsAppearance"],
-        settingsAccount: ["settingsAccount", "settingsChaoxing", "tab-source"],
+        settingsAccount: ["settingsAccount", "settingsChaoxing"],
+        settingsSource: ["tab-source"],
         settingsSync: ["settingsSync"],
         settingsPush: ["settingsPush", "settingsBark", "settingsPushLog"],
         settingsAdmin: ["tab-admin"],
@@ -3758,7 +3767,6 @@
 
       // 切到某个分区：显示对应卡片 + 同步两侧导航的选中态
       function showSettingsSection(target) {
-        if (target === "settingsSource") target = "settingsAccount";
         const show = SETTINGS_GROUP_CARDS[target];
         if (!show) return;
         if (currentSettingsSection === "settingsAccount" && target !== "settingsAccount") {
@@ -3774,6 +3782,8 @@
         // 迁入的设置分区按需加载（原来在独立 tab 打开时加载）
         if (target === "settingsAccount") {
           loadChaoxingStatus();
+        }
+        if (target === "settingsSource") {
           safeLoad(loadSources());
           safeLoad(loadRoomDefaults("", true));
         }
@@ -3916,6 +3926,11 @@
           $("#weekJumpDate").focus();
         }
       });
+      // 手机端「跳转」按钮被收进「更多」菜单：菜单项复用同一个开关，不新增状态
+      const weekJumpMenuBtn = $("#weekJumpMenuBtn");
+      if (weekJumpMenuBtn) {
+        weekJumpMenuBtn.addEventListener("click", () => $("#weekJumpBtn").click());
+      }
       function mondayOf(iso) {
         const d = new Date(iso + "T00:00:00");
         if (isNaN(d)) return "";

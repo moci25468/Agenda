@@ -7,9 +7,11 @@
   --fill: #f5f5f7;
   --fill-strong: #e8e8ed;
   --text: #1d1d1f;
-  --sub: #86868b;
-  --faint: #aeaeb2;
-  --muted: #86868b;
+  /* 次要文字：#86868b 对白卡只有 3.62:1、#aeaeb2 只有 2.21:1，均不达 AA 4.5:1。
+     保持同一色相只压明度：#6e6e73 → 5.07:1（白卡）/ 4.66:1（灰画布）；#767676 → 4.54:1。 */
+  --sub: #6e6e73;
+  --faint: #767676;
+  --muted: #6e6e73;
   --line: #d2d2d7;
   --line-strong: #c7c7cc;
   --accent: #1d7a5c;
@@ -24,15 +26,25 @@
   --hero: #ffffff;
   --hero-2: #f5f5f7;
   --hero-text: #1d1d1f;
-  --hero-sub: #86868b;
+  --hero-sub: #6e6e73;
   --hero-gilt: #1d7a5c;
-  /* Apple 语义色：绿/红只表达状态，小面积 */
+  /* Apple 语义色：绿/红只表达状态，小面积。
+     注意：--ok/--warn/--fail 是「填充 / 描边 / 大色块」用色，亮度高、不能直接当文字色。
+     任何 `color:` 场景请用下面三个 *-ink 文字色（对白卡实测 5.30 / 5.88 / 6.49:1）。 */
   --ok: #34c759;
   --ok-soft: rgba(52, 199, 89, 0.12);
   --warn: #ff9f0a;
   --warn-soft: rgba(255, 159, 10, 0.12);
   --fail: #ff3b30;
   --fail-soft: rgba(255, 59, 48, 0.12);
+  --ok-ink: #146c3a;
+  --warn-ink: #a85500;
+  --fail-ink: #c8102e;
+  /* Toast 专用实底（配白字）：浅色实测 6.49 / 5.30 / 5.88:1。
+     不要直接拿 --ok/--warn/--fail 当底色——那组是填充色，白字压不住（2.06~3.55:1）。 */
+  --toast-ok-bg: #146c3a;
+  --toast-warn-bg: #a85500;
+  --toast-fail-bg: #c8102e;
   --radius-s: 12px;
   --radius: 12px;
   --radius-l: 24px;
@@ -43,7 +55,9 @@
   --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.16);
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
-  --font-serif: "Instrument Serif", Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+  /* 展示衬线：Instrument Serif 已自托管（见 fonts.css，Latin 子集）；
+     CJK 回退到系统衬线，标题级字号下可读性足够。 */
+  --font-serif: "Instrument Serif", Georgia, "Songti SC", "STSong", "Source Han Serif SC", "Noto Serif SC", "Noto Serif CJK SC", serif;
   --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
   --font-num: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -121,18 +135,19 @@ h1 {
   letter-spacing: -0.01em;
   line-height: 1.1;
 }
+/* 「知序」：产品的中文名。原先是 10px 等宽字 + 1px 描边胶囊，紧挨 34px 衬线 "Agenda"，
+   是页头里最小的字，还被排成了一枚标签。改为与 "Agenda" 同一衬线、17px、无胶囊。 */
 .brand-cn {
-  margin-left: 10px;
-  padding: 3px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--sub);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-serif);
+  font-size: 17px;
   font-weight: 400;
-  letter-spacing: 0.12em;
-  vertical-align: 5px;
+  letter-spacing: 0.06em;
+  vertical-align: 2px;
 }
 .header-sub { margin-top: 5px; font-size: 12px; }
 .header-right { gap: 8px; flex-wrap: wrap; }
@@ -230,18 +245,13 @@ nav button.active {
 .week-nav { margin-bottom: 18px; padding: 0; }
 .week-nav .label { font-family: var(--font-serif); font-size: 18px; font-weight: 400; }
 .week-grid { overflow: hidden; border-color: var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow); }
-.mini-course, .mini-course.tone-0, .mini-course.tone-1, .mini-course.tone-2, .mini-course.tone-3, .mini-course.tone-4 {
+.mini-course {
   padding: 9px;
   border-left-width: 3px;
   border-radius: 7px;
   box-shadow: none;
 }
 /* 课程色板（01 §2.3）：松绿主调 + 四个大地色系邻近色 */
-.mini-course.tone-0 { border-left-color: #4E7B74; background: #DEEAE7; }
-.mini-course.tone-1 { border-left-color: #5E7490; background: #E2E8F1; }
-.mini-course.tone-2 { border-left-color: #66689A; background: #E6E7F2; }
-.mini-course.tone-3 { border-left-color: #7D6E80; background: #ECE8EF; }
-.mini-course.tone-4 { border-left-color: #6B826F; background: #E4EDE5; }
 .mini-course .t, .mini-course .r { color: var(--sub); }
 .sheet-panel { border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--shadow-3); }
 
@@ -286,7 +296,7 @@ nav button.active {
   .brand-lockup > div { min-width: 0; }
   .header-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   h1 { font-size: 27px; }
-  .brand-cn { vertical-align: 4px; }
+  .brand-cn { font-size: 15px; vertical-align: 1px; }
   .header-right {
     width: auto;
     flex: 0 0 auto;
@@ -314,7 +324,7 @@ nav button.active {
 @media (max-width: 480px) {
   .wrap { padding-right: 12px; padding-left: 12px; }
   .header-sub { font-size: 11px; }
-  .brand-cn { display: none; }
+  .brand-cn { font-size: 14px; }
   .header-right .badge { display: none; }
   .card, .today-card { padding: 18px; }
   .tomorrow-card { padding: 16px 18px; }
@@ -342,7 +352,7 @@ nav button.active {
 }
 .next-class:hover { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
 .next-class .nc-main { flex: 1; min-width: 0; }
-.next-class .nc-kicker { color: var(--accent); font-size: 10px; font-weight: 650; letter-spacing: 0.1em; }
+.next-class .nc-kicker { color: var(--accent); font-size: 11px; font-weight: 650; letter-spacing: 0.1em; }
 .next-class .nc-name {
   margin-top: 2px;
   color: var(--text);
@@ -363,7 +373,7 @@ nav button.active {
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.next-class .nc-count span { color: var(--sub); font-size: 10px; }
+.next-class .nc-count span { color: var(--sub); font-size: 11px; }
 .next-class .nc-arrow { flex: 0 0 auto; color: var(--sub); font-size: 14px; }
 
 /* 周课表：只在「没课」的时段提供加日程（有课的时间不需要） */
@@ -386,7 +396,7 @@ nav button.active {
   border-radius: 6px;
   background: transparent;
   color: var(--sub);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   opacity: 0.5;
   transition: opacity 0.15s, border-color 0.15s, color 0.15s;
@@ -398,7 +408,7 @@ nav button.active {
   .week-cell .wc-free { opacity: 1; }
 }
 .wc-free:hover { border-color: var(--accent); background: var(--card); color: var(--accent); }
-.wc-free span { font-size: 9px; }
+.wc-free span { font-size: 11px; }
 
 
 /* 考试倒计时 */
@@ -410,8 +420,8 @@ nav button.active {
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.exam-countdown span { display: block; margin-top: 4px; color: var(--sub); font-size: 10px; letter-spacing: 0.04em; }
-.exam-countdown.urgent b { color: var(--warn); }
+.exam-countdown span { display: block; margin-top: 4px; color: var(--sub); font-size: 11px; letter-spacing: 0.04em; }
+.exam-countdown.urgent b { color: var(--warn-ink); }
 
 /* 移动端底部标签栏 */
 @media (max-width: 720px) {
@@ -443,7 +453,7 @@ nav button.active {
     min-height: 46px;
     padding: 4px 0;
     border-radius: 9px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     letter-spacing: -0.02em;
     white-space: nowrap;

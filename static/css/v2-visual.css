@@ -1,0 +1,688 @@
+/* ============================================================
+   Agenda 视觉层 v4（2026-12-06）
+   依据：Apple HIG（materials.md / dark-mode.md / color.md / branding.md）
+        + StyleKit「Apple 风格」aiRules 硬约束
+
+   —— v3 为什么被推翻 ——
+   v2 用了 6 个色相，被判「颜色好乱」；v3 把色相全删，矫枉过正成了「太素、可视性差」。
+   病根是同一个：v3 把 StyleKit 列为**必须项**的「微妙阴影」几乎全砍成了 none，
+   hero 变成一块平灰，课程行退化成发丝线列表，课程块白底压白格——
+   整页只剩一种明度，没有深度，也没有焦点。
+
+   —— 这一版的做法：不新增任何色相，只补回 Apple 的层次手段 ——
+     1. 深度：StyleKit 的三档阴影（sm / md / lg），中性黑、无彩色。
+        深色下阴影不可见，改用 HIG dark-mode.md 的 base / elevated 明度阶梯。
+     2. 焦点：全页唯一一块实底强调色 —— 「下一节课」大卡。
+        强调色大面积使用在 HIG branding.md 里是合规的，只要它表达的是
+        「当前状态 / 主要操作」而不是「身份标识」。白字实测 5.26:1（浅）、
+        深字 8.00:1（深）。
+     3. 材质：导航层保留 Liquid Glass（backdrop-filter），内容层不滥用
+        （materials.md：「Don't use Liquid Glass in the content layer」）。
+     4. 明度阶梯：灰画布 → 白卡（带阴影）→ 灰填充块；周课表灰格 + 白块，
+        靠明度差建立图底关系，不靠颜色。
+
+   仍然遵守：禁止过多颜色 / 禁止渐变背景 / 禁止重阴影 / 禁止花哨装饰。
+   ============================================================ */
+
+/* ============================================================
+   0. 令牌：只声明这一层用到的语义，不新增色相
+   ============================================================ */
+:root {
+  --v3-surface: var(--card);
+  --v3-quiet: var(--fill);
+  --v3-ink: var(--text);
+  --v3-ink-2: var(--sub);
+  --v3-hairline: var(--line);
+
+  /* 唯一强调色：表达「当前 / 状态」，不表达身份 */
+  --v3-accent: var(--accent);
+  --v3-accent-ink: var(--accent-ink);
+  --v3-accent-soft: var(--accent-soft);
+
+  /* StyleKit apple-style 阴影 Token 原值：中性黑、无彩色 */
+  --v3-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --v3-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --v3-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  --v3-r-card: 24px;
+  --v3-r-block: 16px;
+  --v3-r-chip: 999px;
+  --v3-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /* 洗底上的次要文字：--sub 对 accent-soft 只有 4.44:1，压一档明度到 5.56:1 */
+  --v3-ink-2-on-soft: #5f5f64;
+
+  /* v5：周课表的「凹槽」底与课程块描边（只补中性色，不新增色相） */
+  --v3-well: var(--fill-strong);          /* 浅 #e8e8ed：空格比课程块暗一档 */
+  --v3-block-bg: var(--card);             /* 浅 #ffffff */
+  --v3-block-ring: rgba(0, 0, 0, 0.07);   /* 课程块 1px 描边：阴影在浅底上不够，描边补边界 */
+}
+/* 深色：阴影在暗底上不可见，深度改由 base / elevated 明度差承担
+   （dark-mode.md：elevated 更亮，让前景界面「浮起来」）。 */
+html[data-theme="dark"] {
+  --v3-shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --v3-shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --v3-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --v3-ink-2-on-soft: rgba(255, 255, 255, 0.72);
+  /* 深色：空格比课程块更暗（#262628），课程块走 elevated #3a3a3c ——
+     HIG dark-mode.md：阴影在暗底不可见，深度靠 base / elevated 明度阶梯表达。 */
+  --v3-well: var(--fill);
+  --v3-block-bg: var(--fill-strong);
+  --v3-block-ring: rgba(255, 255, 255, 0.10);
+}
+
+/* ============================================================
+   1.5 窄屏防溢出（v5.1）
+   现象：真机（管理员页头 3 个按钮、33 门课、系统「更大字体」放大 h1）下，
+   整页比视口宽十几像素，document 可横向滚动，内容左边被裁掉一截
+   （brand-mark 剩一半、「明日安排」剩「日安排」）。沙盒 320–414px × 5 个 tab
+   全绿，说明是「nowrap 行 + 环境放大」叠出来的，不是某个固定元素。
+   两层防护：① 全局禁止横向滚动；② 让每个可能超宽的行能自己收缩或换行。
+   ============================================================ */
+/* overflow-x: clip 不创建滚动容器，sticky（设置页侧栏 / 桌面侧边 nav）不受影响；
+   不支持 clip 的旧浏览器回落到 hidden。 */
+html { overflow-x: hidden; overflow-x: clip; }
+body { overflow-x: hidden; overflow-x: clip; }
+
+
+/* 状态条：中性小胶囊。它是信息，不是状态，不占用强调色。 */
+#app > .statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--v3-surface) 60%, var(--bg));
+  color: var(--v3-ink-2);
+  font-family: var(--font-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+#app > .statusbar > span {
+  padding: 2px 9px;
+  border-radius: var(--v3-r-chip);
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow-sm);
+  white-space: nowrap;
+}
+#app > .statusbar > span::after { content: none; }
+#app > .statusbar > span:first-child {
+  color: var(--v3-ink);
+  font-weight: 600;
+}
+
+/* 日卡：白卡浮在灰画布上——深度来自阴影，不是边框 */
+#tab-today .today-card {
+  border: 0;
+  border-radius: var(--v3-r-card);
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow-md);
+  padding: 30px 32px 26px;
+}
+#tab-today .day-head {
+  align-items: flex-end;
+  margin-bottom: 22px;
+}
+#tab-today .day-head .section-kicker {
+  color: var(--v3-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+#tab-today .day-head .date {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: 44px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  color: var(--v3-ink);
+}
+#tab-today .day-head .date .dow {
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+  letter-spacing: 0;
+  margin-left: 8px;
+}
+#tab-today .day-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 13px;
+}
+#tab-today #todayCount {
+  padding: 3px 10px;
+  border-radius: var(--v3-r-chip);
+  background: var(--v3-quiet);
+  color: var(--v3-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* —— 下一节课：全页唯一一块实底强调色 —— 焦点靠「面积 + 对比」建立，
+   不靠渐变、不靠彩色阴影。表达的是「当前状态」，符合 branding.md。 */
+#tab-today .today-bento .next-class {
+  border: 0;
+  border-radius: var(--v3-r-card);
+  padding: 28px 30px;
+  background: var(--v3-accent);
+  color: var(--v3-accent-ink);
+  box-shadow: var(--v3-shadow-lg);
+  transition: transform 0.4s var(--v3-ease),
+              box-shadow 0.4s var(--v3-ease);
+}
+#tab-today .today-bento .next-class:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+}
+#tab-today .today-bento .next-class:active { transform: scale(0.985); }
+/* kicker：反白胶囊，压在实底上仍有 5.26:1 */
+#tab-today .today-bento .next-class .nc-kicker {
+  display: inline-flex;
+  align-items: center;
+  background: var(--v3-accent-ink);
+  color: var(--v3-accent);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  padding: 4px 11px;
+  border-radius: var(--v3-r-chip);
+}
+#tab-today .today-bento .next-class .nc-name {
+  margin-top: 16px;
+  font-size: 32px;
+  font-weight: 680;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+  color: var(--v3-accent-ink);
+}
+#tab-today .today-bento .next-class .nc-meta {
+  margin-top: 8px;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--v3-accent-ink) 92%, transparent);
+}
+#tab-today .today-bento .next-class .nc-ring { width: 96px; height: 96px; }
+#tab-today .today-bento .next-class .nc-ring-fg,
+#tab-today .today-bento .next-class .nc-ring-bg { stroke-width: 7; }
+#tab-today .today-bento .next-class .nc-ring-fg { stroke: var(--v3-accent-ink); }
+#tab-today .today-bento .next-class .nc-ring-bg {
+  stroke: color-mix(in srgb, var(--v3-accent-ink) 26%, transparent);
+}
+/* native.css 里环内数字是 --accent（绿字压绿底，不可见）、小字是 --sub（灰字压绿底）。
+   实底方案下必须整组反白：100% 白 5.26:1 / 92% 白 4.72:1。 */
+#tab-today .today-bento .next-class .nc-ring-center { color: var(--v3-accent-ink); }
+#tab-today .today-bento .next-class .nc-ring-center b {
+  color: var(--v3-accent-ink);
+  font-size: 28px;
+}
+#tab-today .today-bento .next-class .nc-ring-center span {
+  color: color-mix(in srgb, var(--v3-accent-ink) 92%, transparent);
+}
+#tab-today .today-bento .next-class .nc-track {
+  margin-top: 18px;
+  background: color-mix(in srgb, var(--v3-accent-ink) 26%, transparent);
+}
+#tab-today .today-bento .next-class .nc-track-fill { background: var(--v3-accent-ink); }
+#tab-today .today-bento .next-class .nc-track-dot {
+  background: var(--v3-accent-ink);
+  border-color: var(--v3-accent);
+}
+#tab-today .today-bento .next-class .nc-track-times {
+  color: color-mix(in srgb, var(--v3-accent-ink) 92%, transparent);
+}
+/* 「今天的课都上完了」是收尾状态：撤掉强调色，安静下来 */
+#tab-today .today-bento .next-class.is-finished {
+  background: var(--v3-quiet);
+  color: var(--v3-ink);
+  box-shadow: var(--v3-shadow-sm);
+}
+#tab-today .today-bento .next-class.is-finished .nc-kicker {
+  background: var(--v3-surface);
+  color: var(--v3-ink-2);
+}
+#tab-today .today-bento .next-class.is-finished .nc-name { color: var(--v3-ink); }
+#tab-today .today-bento .next-class.is-finished .nc-meta { color: var(--v3-ink-2); }
+#tab-today .today-bento .next-class.is-finished .nc-ring-fg { stroke: var(--v3-ink-2); }
+#tab-today .today-bento .next-class.is-finished .nc-ring-bg {
+  stroke: color-mix(in srgb, var(--v3-ink) 10%, transparent);
+}
+#tab-today .today-bento .next-class.is-finished .nc-ring-center,
+#tab-today .today-bento .next-class.is-finished .nc-ring-center b { color: var(--v3-ink-2); }
+#tab-today .today-bento .next-class.is-finished .nc-ring-center span,
+#tab-today .today-bento .next-class.is-finished .nc-track-times { color: var(--v3-ink-2); }
+#tab-today .today-bento .next-class.is-finished .nc-track {
+  background: color-mix(in srgb, var(--v3-ink) 10%, transparent);
+}
+#tab-today .today-bento .next-class.is-finished .nc-track-fill { background: var(--v3-ink-2); }
+#tab-today .today-bento .next-class.is-finished .nc-track-dot {
+  background: var(--v3-ink-2);
+  border-color: var(--v3-quiet);
+}
+
+/* —— 统计砖：灰填充块，靠明度与白卡拉开，不描边 —— */
+#tab-today .today-bento .ov-cell {
+  border: 0;
+  border-radius: var(--v3-r-block);
+  background: var(--v3-quiet);
+  box-shadow: none;
+  padding: 16px 18px;
+  min-height: 74px;
+}
+#tab-today .today-bento .ov-cell > .ov-label {
+  color: var(--v3-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  padding-left: 0;
+}
+#tab-today .today-bento .ov-cell > .ov-label::before,
+#tab-today .today-bento .ov-cell > .ov-label::after { display: none; }
+#tab-today .today-bento .ov-cell > .ov-val {
+  margin-top: 6px;
+  font-size: 28px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  color: var(--v3-ink);
+}
+#tab-today .today-bento .ov-cell > .ov-val small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+  margin-left: 2px;
+}
+#tab-today .today-bento .ov-sub { color: var(--v3-ink-2); font-size: 12px; }
+
+/* 明日引导条：与统计砖同级的灰块，hover 才提亮 */
+#tab-today .today-bento .tb-tomorrow {
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--v3-r-block);
+  background: var(--v3-quiet);
+  box-shadow: none;
+  transition: background-color 0.3s var(--v3-ease);
+}
+#tab-today .today-bento .tb-tomorrow:hover {
+  background: color-mix(in srgb, var(--v3-ink) 5%, var(--v3-quiet));
+}
+
+/* —— 课程行：灰砖落在白卡上 ——
+   病根：#todayList 原本是一张「白底 + 边框 + 阴影」的嵌套卡，里面再放白底行，
+   白压白，阴影在白底上也不可见 —— 整片只剩一种明度。
+   改成容器透明（撤掉嵌套卡），行用灰填充块，与统计砖同一套语言。 */
+#tab-today .today-card > #todayList,
+#tab-today .today-card > .timeline-list,
+#tab-today > .tomorrow-card #tomorrowList,
+#tab-today > .tomorrow-card .timeline-list {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+#tab-today .timeline-list .course-row,
+#tab-today .timeline-list .course-row.course-clickable {
+  position: relative;
+  gap: 16px;
+  margin: 0 0 10px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: var(--v3-r-block);
+  background: var(--v3-quiet);
+  box-shadow: none;
+  transition: background-color 0.3s var(--v3-ease),
+              transform 0.3s var(--v3-ease);
+}
+#tab-today .timeline-list .course-row:last-child { margin-bottom: 0; }
+#tab-today .timeline-list .course-row:hover {
+  background: color-mix(in srgb, var(--v3-ink) 5%, var(--v3-quiet));
+  transform: translateY(-1px);
+}
+#tab-today .timeline-list .course-row:active { transform: scale(0.99); }
+#tab-today .timeline-list .course-time { flex: 0 0 92px; }
+#tab-today .timeline-list .course-time .range {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+#tab-today .timeline-list .course-time .sections { font-size: 11px; color: var(--v3-ink-2); }
+#tab-today .timeline-list .course-name {
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -0.012em;
+  color: var(--v3-ink);
+}
+#tab-today .timeline-list .course-meta { margin-top: 4px; font-size: 13px; }
+#tab-today .timeline-list .row-chevron { color: var(--v3-ink-2); }
+
+/* 进行中：accent-soft 洗底 + 3px 强调色竖条 + 文字徽章。
+   颜色与文字同时表达状态，不依赖颜色单独承载信息（color.md › Inclusive color）。
+   洗底上的次要文字用 --v3-ink-2-on-soft（5.56:1），不用 --sub（4.44:1）。 */
+#tab-today .timeline-list .course-row.is-ongoing {
+  background: var(--v3-accent-soft);
+}
+#tab-today .timeline-list .course-row.is-ongoing::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 14px auto 14px 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--v3-accent);
+}
+#tab-today .timeline-list .course-row.is-ongoing .course-meta,
+#tab-today .timeline-list .course-row.is-ongoing .course-time .range,
+#tab-today .timeline-list .course-row.is-ongoing .course-time .sections {
+  color: var(--v3-ink-2-on-soft);
+}
+#tab-today .timeline-list .course-row.is-ongoing .course-time::after {
+  content: "进行中";
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: var(--v3-r-chip);
+  background: var(--v3-accent);
+  color: var(--v3-accent-ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+/* 已结束：只降文字层级，不整行变淡——保持可读（opacity 会把对比度压到 2.10:1） */
+#tab-today .timeline-list .course-row.is-done .course-name,
+#tab-today .timeline-list .course-row.is-done .course-meta,
+#tab-today .timeline-list .course-row.is-done .course-time .range,
+#tab-today .timeline-list .course-row.is-done .course-time .sections { color: var(--v3-ink-2); }
+
+/* 课间节点：贯穿的细线 + 居中标签 */
+#tab-today .timeline-list .course-gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 4px;
+  color: var(--v3-ink-2);
+  font-size: 12px;
+}
+#tab-today .timeline-list .course-gap::before,
+#tab-today .timeline-list .course-gap::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--v3-hairline);
+}
+#tab-today .timeline-list .course-gap > span {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 0;
+}
+
+/* ============================================================
+   2. 周课表
+   ============================================================ */
+.week-grid {
+  border: 0;
+  border-radius: 20px;
+  background: var(--v3-surface);
+  box-shadow: var(--v3-shadow-md);
+  overflow: hidden;
+  gap: 0;
+}
+/* —— v5 修「全白」的病根 ——
+   week.css:39 与 native.css:897 都写着 `.week-grid > div { background: var(--card) }`，
+   特异性 (0,1,1) 高于 `.week-cell` (0,1,0)，把空格刷成了**纯白**；
+   课程块也是白底 → 整张表白压白，只剩发丝线可辨。
+   修法：把空格做成「凹槽」——比课程块暗一档的灰，块再靠 1px 描边 + 阴影浮起来。
+   特异性必须压过 (0,1,1)，深色还要压过 native.css:943 的 (0,2,1)。 */
+.week-grid > .week-head-cell,
+.week-grid > .week-period { background: var(--v3-surface); }
+.week-grid > .week-cell,
+html[data-theme="dark"] .week-grid > .week-cell { background: var(--v3-well); }
+.week-grid > .week-cell.today,
+html[data-theme="dark"] .week-grid > .week-cell.today { background: var(--v3-accent-soft); }
+.week-head-cell {
+  padding: 12px 4px 10px;
+  border-bottom: 1px solid var(--v3-hairline);
+}
+.week-head-cell .dow { font-size: 13px; font-weight: 650; color: var(--v3-ink-2); }
+.week-head-cell .dnum { font-size: 12px; color: var(--v3-ink-2); }
+/* 今日列：表头强调色文字 + 2px 下划线；整列用 accent-soft 洗底标示「当前位置」 */
+.week-head-cell.today {
+  box-shadow: inset 0 -2px 0 var(--v3-accent);
+}
+.week-head-cell.today .dow,
+.week-head-cell.today .dnum { color: var(--v3-accent); }
+.week-head-cell.today .dow { font-weight: 700; }
+.week-period {
+  border-bottom: 1px solid var(--v3-hairline);
+  border-right: 1px solid var(--v3-hairline);
+  padding: 10px 6px;
+}
+.week-period .p { font-size: 12px; font-weight: 650; }
+.week-period .t { font-size: 11px; color: var(--v3-ink-2); }
+.week-cell {
+  padding: 6px;
+  min-height: 86px;
+  border-bottom: 1px solid var(--v3-hairline);
+  border-right: 1px solid var(--v3-hairline);
+  background: var(--v3-well);
+}
+.week-cell.today { background: var(--v3-accent-soft); }
+
+/* 课程块：白底浮在灰凹槽上——图底关系靠「明度差 + 1px 描边 + 阴影」，不靠颜色。
+   只靠 4% 阴影时，1x 屏上白块压浅灰几乎看不出边界，这是「全白」的第二个原因。 */
+.mini-course {
+  position: relative;
+  margin-bottom: 6px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--v3-block-bg);
+  box-shadow: 0 0 0 1px var(--v3-block-ring), var(--v3-shadow-sm);
+  transition: box-shadow 0.3s var(--v3-ease),
+              transform 0.3s var(--v3-ease);
+}
+.mini-course:last-child { margin-bottom: 0; }
+/* 桌面网格里，左侧节次栏已经写了「第 1-2 节 / 08:00–09:50」，
+   块内再写一遍是重复信息，还把课程名挤成两行。去掉一个配件。 */
+.week-grid .mini-course .t { display: none; }
+.mini-course .t {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--v3-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.mini-course .n {
+  margin: 2px 0 1px;
+  font-size: 14px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: var(--v3-ink);
+  /* 8 列网格里 7 字课程名必然折行；balance 让两行字数均分，
+     避免出现「数据结构与算 / 法」这种孤字尾行。 */
+  text-wrap: balance;
+}
+.mini-course .r,
+.mini-course .w { font-size: 12px; color: var(--v3-ink-2); }
+.mini-course:hover {
+  box-shadow: 0 0 0 1px var(--v3-block-ring), var(--v3-shadow-lg);
+  transform: translateY(-1px);
+}
+.mini-course:active { transform: scale(0.98); }
+
+/* —— 手机端按天重排（.day-card > .day-slot > .week-cell）——
+   外层已经是白卡，课程块再白底就是白压白。空格退成透明，块改灰砖。
+   特异性要压过 native.css:948 的 `html[data-theme="dark"] .week-cell.today`（0,2,1）。 */
+.day-slot .week-cell,
+.day-slot .week-cell.today,
+html[data-theme="dark"] .day-slot .week-cell,
+html[data-theme="dark"] .day-slot .week-cell.today {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.day-slot .mini-course {
+  /* 卡内「砖块」：浅 #e8e8ed（比白卡暗）、深 #3a3a3c（比 #2c2c2e 卡亮，elevated），
+     同一个 --fill-strong 在两套主题里各自给出正确的图底方向。 */
+  background: var(--fill-strong);
+  box-shadow: none;
+}
+.day-slot .mini-course:hover { box-shadow: none; transform: none; }
+/* 移动端 slot-label 已经写了「第 1-2 节 08:00–09:50」，块内 .t 同样是重复信息 */
+.day-slot .mini-course .t { display: none; }
+/* 灰底上的次要文字：--sub #6e6e73 对 #e8e8ed 只有 4.15:1（不达 AA），
+   压一档明度到 #5f5f64 = 5.20:1；深色 72% 白对 #262628 更高。 */
+.day-slot .mini-course .r,
+.day-slot .mini-course .w,
+.week-grid > .week-cell .wc-free { color: var(--v3-ink-2-on-soft); }
+
+/* 空格：默认安静，hover 或聚焦时才露出操作 */
+.week-cell.free .wc-actions { opacity: 0; transition: opacity 0.15s var(--v3-ease); }
+.week-cell.free:hover .wc-actions,
+.week-cell.free:focus-within .wc-actions { opacity: 1; }
+.week-cell.free .wc-free {
+  border: 0;
+  background: none;
+  color: var(--v3-ink-2);
+  font-size: 12px;
+}
+.week-cell.free .wc-free:hover { color: var(--v3-ink); background: var(--v3-surface); }
+@media (hover: none) {
+  .week-cell.free .wc-actions { opacity: 1; }
+}
+
+/* —— 考试行 / 成绩行：灰砖，与今日课程行同一套语言 ——
+   和课程行一样的病：外层已经是白卡，行再做成白底 + 阴影等于白压白。
+   统一用灰填充块，靠明度差建立图底关系。 */
+.exam-row {
+  position: relative;
+  border: 0;
+  border-radius: var(--v3-r-block);
+  background: var(--v3-quiet);
+  box-shadow: none;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  transition: background-color 0.3s var(--v3-ease);
+}
+.exam-row:last-child { margin-bottom: 0; }
+/* exam.css 的 `.exam-list .exam-row` 特异性更高，留了 1px 边框；
+   其余砖块都是无描边的灰填充，这里统一掉。 */
+.exam-list .exam-row { border: 0; }
+.exam-row:hover { background: color-mix(in srgb, var(--v3-ink) 5%, var(--v3-quiet)); }
+.exam-row .exam-name { font-size: 16px; font-weight: 680; color: var(--v3-ink); }
+.exam-row .exam-date .md { font-weight: 680; }
+.exam-row.done { color: var(--v3-ink-2); }
+.exam-row.done .exam-name { color: var(--v3-ink-2); }
+
+.grade-row {
+  position: relative;
+  border: 0;
+  border-radius: 14px;
+  background: var(--v3-quiet);
+  box-shadow: none;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  transition: background-color 0.3s var(--v3-ease);
+}
+.grade-row:last-child { margin-bottom: 0; }
+.grade-row:hover { background: color-mix(in srgb, var(--v3-ink) 5%, var(--v3-quiet)); }
+.grade-row .grade-name { font-size: 16px; font-weight: 680; color: var(--v3-ink); }
+
+/* 卡片标题不折行：窄屏下「考试安排」曾被按钮挤成两行 */
+.day-head { gap: 10px; }
+.day-head > .date { white-space: nowrap; }
+.day-head > .muted {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.day-head > button { flex: 0 0 auto; white-space: nowrap; }
+
+/* ============================================================
+   3. 平板与移动端
+   ============================================================ */
+@media (max-width: 900px) {
+  #tab-today .today-card { padding: 24px 24px 22px; }
+  #tab-today .day-head .date { font-size: 38px; }
+  #tab-today .today-bento .next-class { padding: 24px 24px; }
+  #tab-today .today-bento .next-class .nc-name { font-size: 27px; }
+  #tab-today .today-bento .next-class .nc-ring { width: 84px; height: 84px; }
+  #tab-today .today-bento .next-class .nc-ring-center b { font-size: 23px; }
+}
+
+@media (max-width: 720px) {
+  /* —— 窄屏防溢出：让每一行都能自己收缩或换行，不靠全局 clip 兜底 ——
+     页头在手机端是 nowrap（skin-fresh.css:289），管理员多一个「邀请码」按钮时，
+     品牌区 + 三个 44px 触控按钮只差十几像素就超宽。 */
+  #app > header { flex-wrap: wrap; row-gap: 8px; }
+  .brand-lockup { flex: 1 1 auto; min-width: 0; }
+  .brand-lockup h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .header-right { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+  /* 按钮收紧一档（仍 ≥44px 触控高度），让管理员的三个按钮在 390px 上排成一行；
+     更窄的机型靠上面的 wrap 自动换到第二行。
+     特异性需压过 native.css:385 的 `.header-right button.small`（0,2,1）。 */
+  #app .header-right button.small { padding: 0 11px; font-size: 12px; }
+  #app .header-right #syncBtn { padding: 0 12px; }
+  /* 日期行：v4 给 .date 加了 nowrap 防折行，这里补上「可收缩 + 兜底换行」 */
+  .day-head { flex-wrap: wrap; }
+  .day-head > .date { flex: 0 1 auto; min-width: 0; }
+  #app > .statusbar { max-width: 100%; }
+  /* 卡片内任何长文本都不许把卡片撑宽 */
+  .card, .today-card, .tomorrow-card { max-width: 100%; min-width: 0; }
+
+  #tab-today .today-card { padding: 20px 18px 18px; border-radius: 22px; }
+  #tab-today .day-head { margin-bottom: 16px; }
+  #tab-today .day-head .date { font-size: 32px; }
+  #tab-today .day-head .date .dow { font-size: 14px; }
+  #tab-today .today-bento .next-class { padding: 20px 20px; border-radius: 20px; }
+  #tab-today .today-bento .next-class .nc-name { margin-top: 12px; font-size: 23px; }
+  #tab-today .today-bento .next-class .nc-meta { font-size: 13px; }
+  #tab-today .today-bento .next-class .nc-ring { width: 76px; height: 76px; }
+  #tab-today .today-bento .next-class .nc-ring-center b { font-size: 20px; }
+  #tab-today .today-bento .next-class .nc-ring-center span { font-size: 10px; }
+  #tab-today .today-bento .next-class .nc-track { margin-top: 14px; }
+
+  #tab-today .today-bento .ov-cell { padding: 13px 14px; min-height: 62px; }
+  #tab-today .today-bento .ov-cell > .ov-val { font-size: 22px; margin-top: 3px; }
+  #tab-today .today-bento .ov-cell > .ov-label { font-size: 11px; }
+  #tab-today .today-bento .ov-sub { display: none; }
+
+  #tab-today .timeline-list .course-row { padding: 14px 14px; gap: 13px; margin-bottom: 8px; }
+  #tab-today .timeline-list .course-time { flex: 0 0 82px; }
+  #tab-today .timeline-list .course-name { font-size: 16px; }
+
+  /* 底部标签栏会盖住内容：给主区留出安全高度 */
+  #app { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .mini-course { padding: 8px 9px; }
+  .mini-course .n { font-size: 13px; }
+  .empty { --empty-pad: 28px; }
+}
+
+/* ============================================================
+   4. 无障碍
+   ============================================================ */
+@media (prefers-contrast: more) {
+  :root { --v3-hairline: var(--line-strong); }
+  #tab-today .timeline-list .course-row.is-ongoing::before { width: 4px; }
+  .mini-course { box-shadow: 0 0 0 1px var(--line-strong); }
+  .exam-row, .grade-row { background: var(--fill-strong); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tab-today .today-bento .next-class,
+  #tab-today .timeline-list .course-row,
+  .mini-course, .exam-row, .grade-row { transition: none; }
+  #tab-today .today-bento .next-class:hover,
+  #tab-today .today-bento .next-class:active,
+  #tab-today .timeline-list .course-row:hover,
+  #tab-today .timeline-list .course-row:active,
+  .mini-course:hover, .mini-course:active { transform: none; }
+}

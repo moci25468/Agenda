@@ -1,0 +1,106 @@
+/* ============================================================
+   无障碍系统偏好兜底（最后加载，压过所有皮肤的半透明与浅色令牌）
+   - prefers-contrast: more          「增强对比度」
+   - prefers-reduced-transparency   「减少透明度」
+   - forced-colors: active          Windows 高对比度主题
+   三者在此之前全项目 0 处支持；开启后导航会变成一条低对比半透明带，
+   增强对比度则完全无变化。
+   ============================================================ */
+
+/* ---------- 增强对比度：把次要文字与描边全部压深，卡片加粗描边 ---------- */
+@media (prefers-contrast: more) {
+  :root {
+    --sub: #3c3c43;
+    --faint: #3c3c43;
+    --muted: #3c3c43;
+    --line: #8e8e93;
+    --line-strong: #636366;
+    --accent: #145c44;
+    --ok-ink: #0d4a26;
+    --warn-ink: #7a3d00;
+    --fail-ink: #8f0b20;
+  }
+  html[data-theme="dark"] {
+    --sub: rgba(255, 255, 255, 0.86);
+    --faint: rgba(255, 255, 255, 0.86);
+    --muted: rgba(255, 255, 255, 0.86);
+    --line: rgba(255, 255, 255, 0.38);
+    --line-strong: rgba(255, 255, 255, 0.56);
+  }
+  .card, .today-card, .ov-cell, .next-class, .day-card, .week-grid,
+  .source-card, .auth-card, .confirm-box, .sheet-panel, .room-pop-panel,
+  .course-row, .exam-row, .notification-item, .ios-group {
+    border-width: 1.5px;
+  }
+  /* 选中态必须有明确边界，不能只靠底色差（现状 1.20:1 / 1.50:1） */
+  #nav button.active, .settings-nav button.active,
+  .theme-choice button.active, .auth-tabs button.primary {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  button { border-width: 1.5px; }
+  input, select, textarea { border-width: 1.5px; }
+}
+
+/* ---------- 减少透明度：所有毛玻璃退化为不透明实底 ---------- */
+@media (prefers-reduced-transparency: reduce) {
+  nav, .settings-nav, #settingsNav, .sheet-panel, .confirm-box,
+  .room-pop-panel, .week-menu, #toast, .confirm-layer, .room-pop,
+  #tab-settings > .form-actions, .statusbar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  nav, .settings-nav, #settingsNav, .sheet-panel, .confirm-box,
+  .room-pop-panel, .week-menu, .statusbar {
+    background: var(--card) !important;
+  }
+  #tab-settings > .form-actions { background: var(--bg) !important; }
+  .confirm-layer, .room-pop { background: rgba(15, 20, 26, 0.72) !important; }
+  /* 覆盖「白卡 80% 毛玻璃」那条硬编码 */
+  @media (min-width: 721px) {
+    nav { background: var(--card) !important; }
+  }
+}
+
+/* ---------- Windows 高对比度：交给系统色，只保证结构可见 ---------- */
+@media (forced-colors: active) {
+  .card, .today-card, .ov-cell, .next-class, .day-card, .week-grid,
+  .source-card, .auth-card, .course-row, .exam-row, .notification-item,
+  .ios-group, .mini-course, .switch-track, .switch-row, .ios-row {
+    border: 1px solid CanvasText;
+  }
+  button, input, select, textarea { border: 1px solid ButtonText; }
+  #nav button.active, .settings-nav button.active,
+  .theme-choice button.active, .auth-tabs button.primary {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .switch-input:checked + .switch-track { background: Highlight; }
+  .switch-track::after { background: Canvas; }
+  .notifications-badge { background: Highlight; color: HighlightText; }
+  /* 状态不能只靠颜色传达：进行中 / 临近 补一条文字标记 */
+  .timeline-list .course-row.is-ongoing { border-width: 3px; }
+  .exam-row.exam-soon, .exam-row.exam-today { border-left-width: 5px; }
+}
+
+/* ---------- 键盘用户：跳到主导航 / 主内容的跳转链接 ---------- */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 300;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 0.16s ease;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+  outline: 3px solid var(--card);
+  outline-offset: 2px;
+}
